@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Редактор кодового замка</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Roboto+Mono&display=swap');
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #1a1a2e;
+            color: #e0e0e0;
+            display: flex;
+            padding: 20px;
+            gap: 30px;
+            height: 100vh;
+            margin: 0;
+            box-sizing: border-box;
+        }
+        .editor-panel, .preview-panel {
+            background-color: #16213e;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+        .editor-panel {
+            width: 40%;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+        .preview-panel {
+            width: 60%;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: 50px; 
+        }
+        h1, h2 {
+            color: #00c6ff;
+            text-shadow: 0 0 5px #00c6ff;
+            margin-top: 0;
+            text-align: center;
+        }
+        .form-group {
+            margin-bottom: 18px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        input[type="url"], input[type="text"], select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #535c91;
+            background-color: #0f3460;
+            color: #e0e0e0;
+            box-sizing: border-box;
+        }
+        input[type="range"] {
+            width: 100%;
+            accent-color: #00c6ff;
+            cursor: pointer;
+        }
+        input[type="color"] {
+            padding: 0;
+            border: none;
+            width: 50px;
+            height: 30px;
+            vertical-align: middle;
+            margin-left: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .flex-row {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+        .color-group {
+            display: flex;
+            align-items: center;
+            background: #0f3460;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #535c91;
+            flex: 1;
+            justify-content: space-between;
+        }
+        .color-group label { margin: 0; font-size: 14px;}
+        
+        #previewFrame {
+            width: 100%;
+            flex: 1;
+            border: 1px solid #535c91;
+            border-radius: 10px;
+            background-color: transparent;
+            transition: all 0.3s ease;
+        }
+        button {
+            background: linear-gradient(90deg, #00c6ff, #0072ff);
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 198, 255, 0.4);
+        }
+        #generated-code {
+            width: 100%;
+            height: 180px; 
+            margin-top: 10px;
+            font-family: 'Roboto Mono', monospace;
+            background-color: #0f3460;
+            color: #a7d129;
+            border: 1px solid #535c91;
+            border-radius: 8px;
+            padding: 10px;
+            resize: vertical;
+        }
+        #copyBtn {
+            background: #e94560;
+            width: 100%;
+            margin-top: 15px;
+        }
+        #copyBtn:hover {
+             box-shadow: 0 4px 15px rgba(233, 69, 96, 0.4);
+        }
+        .copyright {
+            position: absolute;
+            bottom: 15px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="editor-panel">
+        <h1>Настройки замка</h1>
+        
+        <div class="form-group">
+            <label>Закрытый замок (URL)</label>
+            <input type="text" id="lockedUrl" value="https://i.postimg.cc/wx1M8dv7/lock.png">
+        </div>
+
+        <div class="form-group">
+            <label>Открытый замок (URL)</label>
+            <input type="text" id="unlockedUrl" value="https://i.postimg.cc/MZgTzrMq/lock-2.png">
+        </div>
+
+        <div class="form-group">
+            <label>Секретный код (от 1 до 8 символов)</label>
+            <input type="text" id="secretCode" value="12345" maxlength="8">
+        </div>
+
+        <div class="form-group">
+            <label>Текст подсказки</label>
+            <input type="text" id="placeholderText" value="Insert code">
+        </div>
+
+        <div class="flex-row">
+            <div class="color-group">
+                <label>Цифры</label>
+                <input type="color" id="inputColor" value="#ffffff">
+            </div>
+            <div class="color-group">
+                <label>Неон</label>
+                <input type="color" id="neonColor" value="#00c6ff">
+            </div>
+            <div class="color-group">
+                <label>Фидбек</label>
+                <input type="color" id="feedbackColor" value="#ffffff">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Базовый размер замка: <span id="sizeDisplay">245</span>px</label>
+            <input type="range" id="lockSize" min="50" max="400" value="245">
+        </div>
+
+        <div class="form-group">
+            <label>Текст при правильном коде</label>
+            <input type="text" id="successText" value="Good job! Code is correct!">
+        </div>
+        
+        <textarea id="generated-code" readonly placeholder="Здесь появится ваш код для Genially..."></textarea>
+        <button id="copyBtn">Копировать код</button>
+    </div>
+
+    <div class="preview-panel">
+        <h2>Предпросмотр</h2>
+        <iframe id="previewFrame" src="" frameborder="0"></iframe>
+        
+        <p class="copyright">©2026 Alina Pogudina @ELT_workshop</p>
+    </div>
+
+    <script>
+        const controls = {
+            lockedUrl: document.getElementById('lockedUrl'),
+            unlockedUrl: document.getElementById('unlockedUrl'),
+            secretCode: document.getElementById('secretCode'),
+            placeholderText: document.getElementById('placeholderText'),
+            inputColor: document.getElementById('inputColor'),
+            neonColor: document.getElementById('neonColor'),
+            feedbackColor: document.getElementById('feedbackColor'),
+            lockSize: document.getElementById('lockSize'),
+            successText: document.getElementById('successText'),
+            copyBtn: document.getElementById('copyBtn'),
+            generatedCode: document.getElementById('generated-code'),
+            previewFrame: document.getElementById('previewFrame'),
+            sizeDisplay: document.getElementById('sizeDisplay')
+        };
+
+        function updatePreviewAndCode() {
+            controls.sizeDisplay.textContent = controls.lockSize.value;
+
+            // Изменения: 
+            // 1) display: flex с правильными параметрами сжатия
+            // 2) img имеет flex: 1 1 auto; min-height: 0; (СЕКРЕТ ПРОТИВ ОБРЕЗАНИЯ!)
+            // 3) Поле ввода имеет flex: 0 0 auto; (чтобы оно никогда не сжималось)
+            const safeHtmlCode = `<div id="elt-lock-app" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: sans-serif; box-sizing: border-box; background: transparent; padding: 10px; overflow: hidden;">
+    <style>
+        #elt-lock-app * { box-sizing: border-box; }
+        #elt-lock-input::placeholder { color: rgba(255,255,255,0.4); letter-spacing: 0; font-size: 16px; }
+        #elt-lock-input:focus { box-shadow: 0 0 20px ${controls.neonColor.value} !important; }
+        .elt-fade-anim { animation: eltFadeIn 0.6s forwards; }
+        @keyframes eltFadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+    
+    <img id="elt-lock-img" src="${controls.lockedUrl.value}" style="width: ${controls.lockSize.value}px; max-width: 100%; flex: 1 1 auto; min-height: 0; object-fit: contain; transition: transform 0.4s ease;">
+    
+    <input type="password" id="elt-lock-input" maxlength="8" placeholder="${controls.placeholderText.value}" style="flex: 0 0 auto; margin-top: 15px; font-size: 20px; text-align: center; width: 100%; max-width: 220px; border: 2px solid ${controls.neonColor.value}; border-radius: 10px; background: rgba(0,0,0,0.6); color: ${controls.inputColor.value}; text-shadow: 0 0 10px ${controls.neonColor.value}; box-shadow: 0 0 15px ${controls.neonColor.value}; outline: none; padding: 10px; letter-spacing: 2px; font-weight: bold; transition: 0.4s ease;">
+    
+    <div id="elt-lock-msg" style="display: none; opacity: 0; flex: 0 0 auto; margin-top: 15px; color: ${controls.feedbackColor.value}; text-shadow: 0 0 10px ${controls.neonColor.value}; font-size: 22px; font-weight: bold; text-align: center; max-width: 100%; word-wrap: break-word;">${controls.successText.value}</div>
+    
+    <script>
+        (function(){
+            var input = document.getElementById('elt-lock-input');
+            var img = document.getElementById('elt-lock-img');
+            var msg = document.getElementById('elt-lock-msg');
+            if(input) {
+                input.addEventListener('input', function(e) {
+                    if(e.target.value === '${controls.secretCode.value}') {
+                        img.src = '${controls.unlockedUrl.value}';
+                        img.style.transform = 'scale(1.05)';
+                        input.style.opacity = '0';
+                        setTimeout(function() {
+                            input.style.display = 'none';
+                            msg.style.display = 'block';
+                            msg.classList.add('elt-fade-anim');
+                        }, 400);
+                    }
+                });
+            }
+        })();
+    <\/script>
+</div>`;
+
+            controls.generatedCode.value = safeHtmlCode;
+            controls.previewFrame.srcdoc = safeHtmlCode;
+        }
+
+        function copyCode() {
+            if (controls.generatedCode.value) {
+                controls.generatedCode.select();
+                document.execCommand('copy');
+                const originalText = controls.copyBtn.textContent;
+                controls.copyBtn.textContent = 'Скопировано!';
+                setTimeout(() => { controls.copyBtn.textContent = originalText; }, 2000);
+            }
+        }
+
+        Object.values(controls).forEach(element => {
+            if (element && (element.tagName === 'INPUT' || element.tagName === 'SELECT')) {
+                element.addEventListener('input', updatePreviewAndCode);
+            }
+        });
+        
+        controls.copyBtn.addEventListener('click', copyCode);
+
+        // Инициализация
+        updatePreviewAndCode();
+    </script>
+</body>
+</html>
