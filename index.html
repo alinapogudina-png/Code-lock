@@ -60,6 +60,12 @@
             color: #e0e0e0;
             box-sizing: border-box;
         }
+        input[type="file"] {
+            margin-top: 6px;
+            font-size: 13px;
+            color: #a0a0a0;
+            width: 100%;
+        }
         input[type="range"] {
             width: 100%;
             accent-color: #00c6ff;
@@ -73,6 +79,19 @@
             vertical-align: middle;
             margin-left: 10px;
             border-radius: 5px;
+            cursor: pointer;
+        }
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #00c6ff;
             cursor: pointer;
         }
         .flex-row {
@@ -155,18 +174,27 @@
         <h1>Настройки замка</h1>
         
         <div class="form-group">
-            <label>Закрытый замок (URL)</label>
+            <label>Закрытый замок (URL или файл с устройства)</label>
             <input type="text" id="lockedUrl" value="https://i.postimg.cc/wx1M8dv7/lock.png">
+            <input type="file" id="lockedFileInput" accept="image/*">
         </div>
 
         <div class="form-group">
-            <label>Открытый замок (URL)</label>
+            <label>Открытый замок (URL или файл с устройства)</label>
             <input type="text" id="unlockedUrl" value="https://i.postimg.cc/MZgTzrMq/lock-2.png">
+            <input type="file" id="unlockedFileInput" accept="image/*">
         </div>
 
         <div class="form-group">
             <label>Секретный код (от 1 до 8 символов)</label>
             <input type="text" id="secretCode" value="12345" maxlength="8">
+        </div>
+
+        <div class="form-group">
+            <label class="checkbox-group">
+                <input type="checkbox" id="showCodeCheck">
+                <span>Показывать вводимый код (не скрывать символы)</span>
+            </label>
         </div>
 
         <div class="form-group">
@@ -213,8 +241,11 @@
     <script>
         const controls = {
             lockedUrl: document.getElementById('lockedUrl'),
+            lockedFileInput: document.getElementById('lockedFileInput'),
             unlockedUrl: document.getElementById('unlockedUrl'),
+            unlockedFileInput: document.getElementById('unlockedFileInput'),
             secretCode: document.getElementById('secretCode'),
+            showCodeCheck: document.getElementById('showCodeCheck'),
             placeholderText: document.getElementById('placeholderText'),
             inputColor: document.getElementById('inputColor'),
             neonColor: document.getElementById('neonColor'),
@@ -227,13 +258,29 @@
             sizeDisplay: document.getElementById('sizeDisplay')
         };
 
+        // Обработка загрузки локальных файлов
+        function setupFileUpload(fileInput, urlInput) {
+            fileInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        urlInput.value = event.target.result;
+                        updatePreviewAndCode();
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        setupFileUpload(controls.lockedFileInput, controls.lockedUrl);
+        setupFileUpload(controls.unlockedFileInput, controls.unlockedUrl);
+
         function updatePreviewAndCode() {
             controls.sizeDisplay.textContent = controls.lockSize.value;
 
-            // Изменения: 
-            // 1) display: flex с правильными параметрами сжатия
-            // 2) img имеет flex: 1 1 auto; min-height: 0; (СЕКРЕТ ПРОТИВ ОБРЕЗАНИЯ!)
-            // 3) Поле ввода имеет flex: 0 0 auto; (чтобы оно никогда не сжималось)
+            const inputType = controls.showCodeCheck.checked ? 'text' : 'password';
+
             const safeHtmlCode = `<div id="elt-lock-app" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: sans-serif; box-sizing: border-box; background: transparent; padding: 10px; overflow: hidden;">
     <style>
         #elt-lock-app * { box-sizing: border-box; }
@@ -245,7 +292,7 @@
     
     <img id="elt-lock-img" src="${controls.lockedUrl.value}" style="width: ${controls.lockSize.value}px; max-width: 100%; flex: 1 1 auto; min-height: 0; object-fit: contain; transition: transform 0.4s ease;">
     
-    <input type="password" id="elt-lock-input" maxlength="8" placeholder="${controls.placeholderText.value}" style="flex: 0 0 auto; margin-top: 15px; font-size: 20px; text-align: center; width: 100%; max-width: 220px; border: 2px solid ${controls.neonColor.value}; border-radius: 10px; background: rgba(0,0,0,0.6); color: ${controls.inputColor.value}; text-shadow: 0 0 10px ${controls.neonColor.value}; box-shadow: 0 0 15px ${controls.neonColor.value}; outline: none; padding: 10px; letter-spacing: 2px; font-weight: bold; transition: 0.4s ease;">
+    <input type="${inputType}" id="elt-lock-input" maxlength="8" placeholder="${controls.placeholderText.value}" style="flex: 0 0 auto; margin-top: 15px; font-size: 20px; text-align: center; width: 100%; max-width: 220px; border: 2px solid ${controls.neonColor.value}; border-radius: 10px; background: rgba(0,0,0,0.6); color: ${controls.inputColor.value}; text-shadow: 0 0 10px ${controls.neonColor.value}; box-shadow: 0 0 15px ${controls.neonColor.value}; outline: none; padding: 10px; letter-spacing: 2px; font-weight: bold; transition: 0.4s ease;">
     
     <div id="elt-lock-msg" style="display: none; opacity: 0; flex: 0 0 auto; margin-top: 15px; color: ${controls.feedbackColor.value}; text-shadow: 0 0 10px ${controls.neonColor.value}; font-size: 22px; font-weight: bold; text-align: center; max-width: 100%; word-wrap: break-word;">${controls.successText.value}</div>
     
@@ -289,6 +336,9 @@
         Object.values(controls).forEach(element => {
             if (element && (element.tagName === 'INPUT' || element.tagName === 'SELECT')) {
                 element.addEventListener('input', updatePreviewAndCode);
+                if (element.type === 'checkbox') {
+                    element.addEventListener('change', updatePreviewAndCode);
+                }
             }
         });
         
